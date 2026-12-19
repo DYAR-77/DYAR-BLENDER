@@ -180,9 +180,9 @@ jobs:
           cat web/config.json
 
       - name: Test the 3D engine in a real browser
-       continue-on-error: true
-       working-directory: ${{ steps.src.outputs.root }}
-       run: |
+        continue-on-error: true   # a failing test must not stop the APK from being built
+        working-directory: ${{ steps.src.outputs.root }}
+        run: |
           npm install --no-save --no-audit --no-fund playwright
           npx playwright install --with-deps chromium
           node tests/engine-smoke.mjs
