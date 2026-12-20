@@ -22,6 +22,8 @@ jobs:
       url: ${{ steps.deploy.outputs.deployment-url }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - uses: actions/setup-python@v5
         with:
@@ -52,7 +54,18 @@ jobs:
 
           root = search(".")
           if root is None:
+              import subprocess
               zips = [z for z in glob.glob("**/*.zip", recursive=True) if ".git" not in z.split(os.sep)]
+
+              def uploaded_at(z):
+                  try:
+                      out = subprocess.run(["git", "log", "-1", "--format=%ct", "--", z], capture_output=True, text=True).stdout.strip()
+                      return int(out) if out else 0
+                  except Exception:
+                      return 0
+
+              # the most recently uploaded zip wins, so a new version replaces an old one
+              zips.sort(key=uploaded_at, reverse=True)
               print("Zip files found:", zips)
               for i, z in enumerate(zips):
                   out = os.path.join("_unzipped", str(i))
@@ -120,6 +133,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - uses: actions/setup-python@v5
         with:
@@ -144,7 +159,18 @@ jobs:
 
           root = search(".")
           if root is None:
+              import subprocess
               zips = [z for z in glob.glob("**/*.zip", recursive=True) if ".git" not in z.split(os.sep)]
+
+              def uploaded_at(z):
+                  try:
+                      out = subprocess.run(["git", "log", "-1", "--format=%ct", "--", z], capture_output=True, text=True).stdout.strip()
+                      return int(out) if out else 0
+                  except Exception:
+                      return 0
+
+              # the most recently uploaded zip wins, so a new version replaces an old one
+              zips.sort(key=uploaded_at, reverse=True)
               print("Zip files found:", zips)
               for i, z in enumerate(zips):
                   out = os.path.join("_unzipped", str(i))
@@ -178,6 +204,10 @@ jobs:
         run: |
           python3 -c "import json, os; json.dump({'workerUrl': os.environ.get('WORKER_URL', '')}, open('web/config.json', 'w'))"
           cat web/config.json
+
+      - name: Test the mesh math
+        working-directory: ${{ steps.src.outputs.root }}
+        run: node tests/meshops.test.mjs
 
       - name: Test the 3D engine in a real browser
         continue-on-error: true
